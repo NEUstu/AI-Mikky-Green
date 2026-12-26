@@ -1,0 +1,46 @@
+{
+  "gpt": "Laplace-e6.ckpt",
+  "sovits": "Laplace_e2_s152_l32.pth",
+  "version": "v4",
+  "styles": {
+    "chat": {
+      "voice": "chat",
+      "reference": "warm.wav",
+      "question": "refer.wav",
+      "alternates": ["refer.wav","talk.wav"],
+      "speed": 0.91,
+      "temperature": 0.82,
+      "top_p": 0.85
+    },
+    "steady": {
+      "voice": "steady",
+      "acoustic": "refer.wav",
+      "reference": "warm.wav",
+      "question": "refer.wav",
+      "alternates": ["refer.wav","talk.wav"],
+      "speed": 0.91,
+      "temperature": 0.82,
+      "top_p": 0.85
+    },
+    "lively": {
+      "voice": "lively",
+      "reference": "talk.wav",
+      "alternates": ["bright.wav","refer.wav"],
+      "pitch": 265,
+      "pace_bias": 0.25,
+      "speed": 0.93,
+      "temperature": 0.88,
+      "top_p": 0.88
+    },
+    "calm": {
+      "voice": "calm",
+      "reference": "calm.wav",
+      "alternates": ["warm.wav","ask.wav"],
+      "pitch": 212,
+      "pace_bias": -0.55,
+      "speed": 0.86,
+      "temperature": 0.75,
+      "top_p": 0.8
+    }
+  }
+}
