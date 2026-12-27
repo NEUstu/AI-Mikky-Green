@@ -58,7 +58,12 @@ def run():
     restart=False
     voice.text_audio=fake
     rb.status=lambda msg:None
-    with tempfile.TemporaryDirectory(dir=H/'work') as tmp:
+    rng=np.random.default_rng(849)
+    for amp,sep,prune in [(.04,.28,False),(.002,.07,False),(.002,.35,True)]:
+        x=np.r_[rng.normal(0,amp,8000),np.zeros(round(sep*48000)),rng.normal(0,.11,24000)].astype('float32')
+        result=rb.clean_lead(x)
+        assert (len(result)<len(x))==prune and np.array_equal(result,x[-len(result):])
+    with tempfile.TemporaryDirectory(dir=prepare.W) as tmp:
         prepare.W=Path(tmp)
         target=Path(tmp)/'测试.wav'
         txt='明天见，See you tomorrow! また明日ね。[长停]'*50

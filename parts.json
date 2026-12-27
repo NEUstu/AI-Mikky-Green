@@ -1,0 +1,186 @@
+[
+  {
+    "name": "01-Python.zip",
+    "sha256": "e795141682189ad31b0757b5603ae48b5588fa945cb315eebe36230d1efd3d4a",
+    "size": 403335306,
+    "bytes": 1166213278,
+    "entries": 22076,
+    "markers": [
+      [
+        "engine/runtime/Lib/site-packages/llvmlite/binding/llvmlite.dll",
+        120369152
+      ],
+      [
+        "engine/runtime/Lib/site-packages/pyopenjtalk/open_jtalk_dic_utf_8-1.11/sys.dic",
+        103073776
+      ],
+      [
+        "engine/runtime/python.exe",
+        104952
+      ]
+    ]
+  },
+  {
+    "name": "02-PyTorch.zip",
+    "sha256": "eb0874183a10781d19b3f94a52bc5386affe4dcfee638628d5bde5c970675a3f",
+    "size": 994951192,
+    "bytes": 1660658176,
+    "entries": 5,
+    "markers": [
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/torch_cpu.dll",
+        252318720
+      ],
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/torch_cuda.dll",
+        1389687296
+      ]
+    ]
+  },
+  {
+    "name": "03-CUDA.zip",
+    "sha256": "d5be5a39d1de802dec7191fb8f39c7dcff16644d363fb86c4e4cda645c8afb85",
+    "size": 1186520710,
+    "bytes": 1789295024,
+    "entries": 15,
+    "markers": [
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/cublasLt64_11.dll",
+        544070144
+      ],
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/cudnn_adv64_9.dll",
+        241067064
+      ],
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/cudnn_engines_precompiled64_9.dll",
+        589969464
+      ],
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/cudnn_ops64_9.dll",
+        108151352
+      ]
+    ]
+  },
+  {
+    "name": "04-Math.zip",
+    "sha256": "e3e2c8f0565d36cb7c8de335848300a586f666a78c701e8eaf34f65c3d9c4fa6",
+    "size": 506162175,
+    "bytes": 1038627328,
+    "entries": 6,
+    "markers": [
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/cufft64_10.dll",
+        279878656
+      ],
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/cusolver64_11.dll",
+        298449920
+      ],
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/cusolverMg64_11.dll",
+        182037504
+      ],
+      [
+        "engine/runtime/Lib/site-packages/torch/lib/cusparse64_11.dll",
+        277443584
+      ]
+    ]
+  },
+  {
+    "name": "05-Language.zip",
+    "sha256": "95e83df1a8b51b496f9280c6fd9773bcdd290de2eaf87be576fa74e76f50db6f",
+    "size": 1189942582,
+    "bytes": 1288790224,
+    "entries": 10,
+    "markers": [
+      [
+        "engine/GPT_SoVITS/pretrained_models/chinese-roberta-wwm-ext-large/pytorch_model.bin",
+        651225145
+      ],
+      [
+        "engine/GPT_SoVITS/text/G2PWModel/g2pW.onnx",
+        635212732
+      ]
+    ]
+  },
+  {
+    "name": "06-Speech.zip",
+    "sha256": "90fa40afd5ca123bcc1f4c8f570363ba55679a1b1573451e1a2179443105aad7",
+    "size": 1399779867,
+    "bytes": 1595111683,
+    "entries": 238,
+    "markers": [
+      [
+        "engine/GPT_SoVITS/pretrained_models/chinese-hubert-base/pytorch_model.bin",
+        188811417
+      ],
+      [
+        "engine/GPT_SoVITS/pretrained_models/fast_langdetect/lid.176.bin",
+        131266198
+      ],
+      [
+        "engine/GPT_SoVITS/pretrained_models/gsv-v4-pretrained/s2Gv4.pth",
+        769025545
+      ],
+      [
+        "engine/GPT_SoVITS/pretrained_models/s1v3.ckpt",
+        155284856
+      ],
+      [
+        "engine/tools/AP_BWE_main/24kto48k/g_24kto48k.zip",
+        119097961
+      ]
+    ]
+  },
+  {
+    "name": "07-Separation-ASR.zip",
+    "sha256": "ec692fcfb82eec1b933375bd6908299731f4615e73d52a3b17f4d3aae93f0f70",
+    "size": 1215026045,
+    "bytes": 1505206565,
+    "entries": 35,
+    "markers": [
+      [
+        "engine/tools/asr/models/punc_ct-transformer_zh-cn-common-vocab272727-pytorch/model.pt",
+        291979892
+      ],
+      [
+        "engine/tools/asr/models/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch/model.pt",
+        880502012
+      ],
+      [
+        "engine/tools/uvr5/uvr5_weights/model_bs_roformer_ep_317_sdr_12.9755.ckpt",
+        319754015
+      ]
+    ]
+  },
+  {
+    "name": "08-Mikky.zip",
+    "sha256": "b7429bc8c0f40e6830ef151d42a8474513e56b538aed322c56a7f49e0ef9da51",
+    "size": 347562782,
+    "bytes": 378583950,
+    "entries": 16,
+    "markers": [
+      [
+        "app/models/Laplace-e6.ckpt",
+        155291239
+      ],
+      [
+        "app/models/whisper-base.pt",
+        145262807
+      ],
+      [
+        "app/models/Laplace_e2_s152_l32.pth",
+        75529220
+      ],
+      [
+        "app/models/warm.wav",
+        431564
+      ],
+      [
+        "app/models/refer.wav",
+        330284
+      ]
+    ]
+  }
+]

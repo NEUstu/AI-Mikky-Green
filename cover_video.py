@@ -83,14 +83,15 @@ def _lyrics(path, duration):
     return captions._cues(path.with_suffix('.srt'), duration)
 
 
-def _artwork(source):
-    fallback = BASE / 'host.png'
+def _artwork(source,skin='cafe'):
+    from wardrobe import artwork
+    fallback = artwork(skin)
     path = next((source.with_suffix(ext) for ext in ('.png','.jpg','.jpeg')
                  if source.with_suffix(ext).is_file()), fallback)
     with Image.open(path) as handle:
         art = ImageOps.exif_transpose(handle).convert('RGBA')
     res = Image.Resampling.LANCZOS
-    if path == fallback:
+    if path == fallback and skin=='cafe':
         return ImageOps.fit(art.convert('RGB'), (840,840), res, centering=(.5,.38))
     # Preserve transparent edges and complete portrait silhouettes over a softly tinted mat.
     canvas = Image.new('RGB', (840,840), (216,224,211))
@@ -211,8 +212,8 @@ def _design(art,title,has_lyrics):
     d.line((78,139,78,579),fill=(255,255,243),width=1)
     _aster(d,92,74,18,PEACH)
     _aster(d,107,62,7,MILK)
-    _text(d,125,74,'花间电台',captions._face(20,'medium'),MILK,4)
-    _text(d,244,75,'BLOOM RADIO',captions._face(13,'small'),MIST,3)
+    _text(d,125,74,'明前奶绿',captions._face(20,'medium'),MILK,4)
+    _text(d,244,75,'AI MIKKY GREEN',captions._face(13,'small'),MIST,3)
     _text(d,1093,74,'SIDE  A',captions._face(15,'small'),MILK,3)
     d.line((1189,74,1203,74),fill=PEACH,width=2)
     d.line((1196,67,1196,81),fill=PEACH,width=2)
@@ -320,7 +321,7 @@ def _wave(img,i,levels,duration):
         cv.putText(img,captions._clock(s),(x,648),cv.FONT_HERSHEY_SIMPLEX,.55,MIST,1,AA)
 
 
-def render(audio,out,title='',progress=print,source=None):
+def render(audio,out,title='',progress=print,source=None,skin='cafe'):
     """Mux the local mix. The source path locates sibling sidecars even after a voice conversion."""
     cv.setNumThreads(2)
     audio = Path(audio).resolve(strict=True)
@@ -338,7 +339,7 @@ def render(audio,out,title='',progress=print,source=None):
     index = [at for at,_,_ in cues]
     if not cues:
         progress('未找到可用的同名 LRC 或 SRT，将只显示封面、标题和声波。')
-    base = _design(_artwork(source),title.strip() or source.stem,bool(cues))
+    base = _design(_artwork(source,skin),title.strip() or source.stem,bool(cues))
     rng = np.random.default_rng(521)
     streaks = rng.uniform([0,0,510,7],[W,H,1460,40],(471,4)).tolist()
     drops = rng.uniform([0,0,13,2],[W,H,84,4.5],(43,4)).tolist()

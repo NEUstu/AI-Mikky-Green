@@ -14,7 +14,9 @@ torch.set_num_threads(4)
 ASR = G / 'tools/asr/models/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch'
 def recognizer():
     from funasr import AutoModel
-    return AutoModel(model=str(ASR), device='cuda' if torch.cuda.is_available() else 'cpu',
+    from prepare import device
+    dev=device()
+    return AutoModel(model=str(ASR), device=dev,
                      disable_update=True,disable_pbar=True, disable_log=True, ncpu=4)
 def readwav(f,sr=16000):
     x,r=sf.read(f,dtype='float32',always_2d=True)

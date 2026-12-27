@@ -149,16 +149,24 @@ def _sprig(d,x,y,s,a,tint=(163,178,144)):
         u=.1*i;side=(-1)**i
         start=point(.1*sin(u*pi),-u)
         _petal(d,*start,s*(.26-.1*u),a-pi/2+side*(.6+.38*sin(i)),tint)
-def _background(title,has_captions):
+def _background(title,has_captions,skin='cafe',model=False):
+    from wardrobe import STYLES,artwork
+    theme=STYLES.get(skin,STYLES['cafe'])
     # Illustration is shown at its natural aspect ratio. No face or body warping.
-    host=Image.open(BASE/'host.png').convert('RGB')
-    scale=678/1024
-    host=host.resize((678,1017),Image.Resampling.LANCZOS)
-    image=Image.new('RGB',(W,H));image.paste(host,(602,-26))
+    host=Image.open(artwork()).convert('RGB')
+    scale=678/host.width
+    host=host.resize((678,round(host.height*scale)),Image.Resampling.LANCZOS)
+    image=Image.new('RGB',(W,H),theme.glow)
+    if not model:image.paste(host,(602,-1))
+    else:
+        layer=ImageDraw.Draw(image)
+        layer.ellipse((686,39,1256,609),fill=theme.light,outline='#fff8ed',width=4)
+        for x,y0 in ((739,115),(1129,53),(1191,475),(729,426)):
+            _flower(layer,x,y0,24,tuple(bytes.fromhex(theme.accent[1:])),(255,249,210))
     y,x=np.mgrid[0:H,0:W].astype('float32')
     light=5.4*np.cos(x*.0056-y*.002)+3.3*np.sin((x+y)*.007)
     light+=np.random.default_rng(4141).normal(0,1.4,(H,W))
-    paper=np.clip(np.array((249,245,228),'float32')+light[...,None],0,255).astype('uint8')
+    paper=np.clip(np.array(tuple(bytes.fromhex(theme.surface[1:])),'float32')+light[...,None],0,255).astype('uint8')
     mask=np.asarray(image)
     curve=616+.00077*(y-355)**2
     image=Image.fromarray(np.where((x<curve)[...,None],paper,mask))
@@ -179,8 +187,12 @@ def _background(title,has_captions):
         d.polygon([(cx,h-9),(cx+5,h),(cx,h+9),(cx-5,h)],fill=GOLD)
     d.ellipse((63,60,121,118),fill=GREEN)
     _flower(d,92,89,20,(250,241,214),(226,149,96))
-    _tracking(d,135,77,'花间电台',GREEN,_face(25,'bold'),3)
-    _tracking(d,136,107,'BLOOM RADIO',LEAF,_face(11,'small'),2.85)
+    _tracking(d,135,77,'明前奶绿',theme.ink,_face(25,'bold'),3)
+    _tracking(d,136,107,'AI MIKKY GREEN',theme.primary,_face(11,'small'),2.4)
+    if skin in STYLES and skin!='cafe':
+        sticker=Image.open(artwork(skin)).convert('RGBA')
+        sticker.thumbnail((88,88),Image.Resampling.LANCZOS)
+        image.paste(sticker,(571,19),sticker)
     d.rounded_rectangle((442,68,549,106),radius=19,fill=GREEN)
     d.ellipse((455,83,463,91),fill=(244,160,122))
     d.text((475,86),'AI 配音',fill=(255,249,225),font=_face(17,'bold'),anchor='lm')
@@ -210,14 +222,14 @@ def _copytext(bg,text,subtitle=True):
 def _lip(a,s,open_,vowel):
     if open_<.045:return
     # Virtual lip contour. Only the smile interior is painted; the surrounding art stays untouched.
-    left=602+496*s; right=602+557*s; y0=679*s-26
+    left=602+412*s; right=602+450*s; y0=342*s-1
     r=1.-.29*vowel
     width=(right-left)*r
     mid=(left+right)/2
     xs=np.linspace(-1.,1.,25)
-    height=s*(6+22*open_)
+    height=s*(3+14*open_)
     x=mid+width*.5*xs
-    arch=y0-.35*xs+s*(5.5-.8*vowel)*(1-xs**2)
+    arch=y0-.2*xs+s*(2.5-.6*vowel)*(1-xs**2)
     up=arch-(1-xs**2)*height*.27
     down=arch+(1-xs**2)*height*.73
     def contour(x,u,d):
@@ -247,7 +259,7 @@ def _scope(img,i,levels,duration):
     cv.circle(img,(x,599),5,GREEN,-1,cv.LINE_AA)
     for x,val in [(69,_clock(i/FPS)),(473,_clock(round(duration)))]:
         cv.putText(img,val,(x,635),cv.FONT_HERSHEY_SIMPLEX,.56,LEAF,1,cv.LINE_AA)
-def render(audio,out,title='',progress=print):
+def render(audio,out,title='',progress=print,skin='cafe',model=False):
     """Mux any local speech recording with the adjacent SRT or show a title when no SRT exists."""
     cv.setNumThreads(2)
     audio=Path(audio).resolve(strict=True)
@@ -264,8 +276,8 @@ def render(audio,out,title='',progress=print):
     raw=np.clip((slow-.86*np.r_[0.,slow[:-1]])/.14,0,1)
     mouth=np.clip((raw**.63-.08)*1.08,0,1)
     mouth=np.convolve(np.pad(mouth,(1,1),mode='edge'),[.31,.54,.15],'valid')
-    base,scale=_background(title,bool(cues))
-    header=_copytext(base,title.strip() or '花间电台',False) if not cues else None
+    base,scale=_background(title,bool(cues),skin,model)
+    header=_copytext(base,title.strip() or 'AI Mikky Green',False) if not cues else None
     previous=None;current=base
     motes=np.random.default_rng(3977).uniform(size=(16,4))
     with tempfile.TemporaryDirectory(prefix='radio_',dir=str(out.parent)) as tmp:
@@ -273,10 +285,15 @@ def render(audio,out,title='',progress=print):
         cmd=[ffmpeg(),'-nostdin','-hide_banner','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s:v',f'{W}x{H}','-r',str(FPS),'-i','pipe:0','-i',str(audio),'-map','0:v:0','-map','1:a:0',*_codec(),'-pix_fmt','yuv420p','-c:a','aac','-b:a','224k','-movflags','+faststart',str(target)]
         with (Path(tmp)/'log').open('w+b') as log:
             proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stderr=log,stdout=subprocess.DEVNULL,creationflags=WIN)
+            stage=None
             try:
+                if model:
+                    from wardrobe import pose,stage_engine,styled_model
+                    stage=subprocess.Popen([str(stage_engine()),str(styled_model(skin)),'752','960'],
+                           stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log,creationflags=WIN)
                 for i in range(count):
                     t=i/FPS
-                    if i%48==0:progress(f'花间电台 · 正在合成口播视频 {100*i//count}%')
+                    if i%48==0:progress(f'明前奶绿 · 正在合成口播视频 {100*i//count}%')
                     if cues:
                         j=bisect.bisect_right(lookup,t)-1
                         text=cues[j][2] if j>=0 and t<cues[j][1] else ''
@@ -285,7 +302,17 @@ def render(audio,out,title='',progress=print):
                             previous=text
                     else:current=header
                     im=current.copy()
-                    _lip(im,scale,float(mouth[i]),float(pulse[i]))
+                    if model:
+                        stage.stdin.write(pose(t,float(mouth[i]),angle=12*sin(t*.69)-6,zoom=1.03))
+                        stage.stdin.flush()
+                        buf=stage.stdout.read(752*960*4)
+                        if len(buf)!=752*960*4:raise RuntimeError('三维画面导出失败，请检查模型文件。')
+                        layer=np.frombuffer(buf,dtype=np.uint8).reshape(960,752,4)
+                        plate=im[:,680:1244]
+                        down=cv.resize(layer,(564,720),interpolation=cv.INTER_AREA)
+                        plate[:]=np.clip(down[:,:,2::-1].astype(np.float32)+plate*(1.-down[:,:,3:4]/255.),0,255)
+                    else:
+                        _lip(im,scale,float(mouth[i]),float(pulse[i]))
                     _scope(im,i,raw,d)
                     for x,y,v,w in motes:
                         xx=716+x*550+8*sin(t*1.3+w*6)
@@ -296,9 +323,16 @@ def render(audio,out,title='',progress=print):
                 proc.stdin.close()
                 if proc.wait():raise BrokenPipeError
             except BrokenPipeError:
+                if not proc.stdin.closed:proc.stdin.close()
                 proc.wait();log.seek(0)
                 raise RuntimeError('口播视频编码失败 '+log.read().decode('utf8','replace')[-350:])
             finally:
+                if stage is not None:
+                    if stage.poll() is None:stage.kill()
+                    stage.wait()
+                    stage.stdout.close()
+                    try:stage.stdin.close()
+                    except BrokenPipeError:pass
                 if proc.poll() is None:proc.kill();proc.wait()
                 if not proc.stdin.closed:proc.stdin.close()
         if out.exists():raise FileExistsError('同名文件已存在，未覆盖')

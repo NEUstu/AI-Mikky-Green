@@ -74,7 +74,8 @@ def _separator():
     loader.config=loader.get_default_config()
     net=loader.get_model_from_config()
     net.load_state_dict(torch.load(BS, map_location='cpu',weights_only=True))
-    return net.eval().to('cuda' if torch.cuda.is_available() else 'cpu')
+    from prepare import device
+    return net.eval().to(device())
 
 
 def _separate_window(net, part):
@@ -243,7 +244,7 @@ def _convert_stem(session,args,source,dest):
                 if sing:
                     status(f'跟随输入人声的音高 · 第 {k+1} 段')
                     y=follow(src,y)
-                if args.quality=='clear':
+                if args.quality!='original':
                     y=denoise(y)
                 y=_dynamic_match(src,y,max(peak*.007,.0002))
                 wet=y[margin:margin+length].copy()
@@ -254,8 +255,10 @@ def _convert_stem(session,args,source,dest):
         if last!=n:raise RuntimeError('换声音轨与原片长度不符。')
 
 
-def _mix(master,vocal,converted,dest,stems,mono):
+def _mix(master,vocal,converted,dest,stems,mono,vocal_db=0.,backing_db=0.):
     from contextlib import ExitStack
+    voice_gain=10.**(vocal_db/20.)
+    backing_gain=10.**(backing_db/20.)
     def blocks():
         with ExitStack() as stack:
             r=stack.enter_context(sf.SoundFile(converted))
@@ -267,18 +270,57 @@ def _mix(master,vocal,converted,dest,stems,mono):
             for voice in r.blocks(SR*10,dtype='float32',always_2d=True):
                 if stems:
                     background=m.read(len(voice),dtype='float32')-v.read(len(voice),dtype='float32')
-                    yield background+voice
+                    yield background*backing_gain+voice*voice_gain
                 elif mono:yield voice
                 else:yield np.repeat(voice,2,axis=1)
     # Two disk passes keep RAM bounded and avoid changing dynamics between blocks.
     peak=max(float(np.max(np.abs(x))) for x in blocks())
     if not np.isfinite(peak) or peak<1.e-5:raise RuntimeError('录音电平异常。')
-    gain=min(1.,.945/peak) if stems else min(4.,.925/peak)
+    gain=min(1.,.945/peak) if stems else min(.945/peak,min(4.,.925/peak)*voice_gain)
     frames=sf.info(master).frames
     with _wav(dest,frames,1 if mono and not stems else 2,'PCM_16') as out:
         for x in blocks():out.write(x*gain)
         if out.tell()!=frames:raise RuntimeError('导出前的时长检查未通过。')
 
+
+def export_stems(master,isolated,new_voice,vocal_dst,backing_dst):
+    """Keep the stems sample aligned and apply a single common scale for headroom."""
+    if vocal_dst.exists() or backing_dst.exists():
+        raise FileExistsError('同名分轨文件已存在，未覆盖。')
+    n=sf.info(master).frames
+    if n!=sf.info(isolated).frames or n!=sf.info(new_voice).frames:
+        raise RuntimeError('分轨时长不一致。')
+    def blocks():
+        with sf.SoundFile(master) as dry,sf.SoundFile(isolated) as est,sf.SoundFile(new_voice) as vox:
+            for b in dry.blocks(8*SR,dtype='float32',always_2d=True):
+                acc=b-est.read(len(b),dtype='float32',always_2d=True)
+                yield vox.read(len(b),dtype='float32',always_2d=True),acc
+    peak=max(max(np.max(abs(v)),np.max(abs(a))) for v,a in blocks())
+    if not np.isfinite(peak):raise RuntimeError('分离音轨出现无效采样。')
+    gain=min(1.,.96/max(peak,.001))
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory(dir=str(vocal_dst.parent),prefix='.tracks-') as tmp:
+        va,vb=Path(tmp)/'v.wav',Path(tmp)/'b.wav'
+        with _wav(va,n,sf.info(new_voice).channels,'PCM_16') as f,_wav(vb,n,2,'PCM_16') as g:
+            for v,a in blocks():
+                f.write(v*gain)
+                g.write(a*gain)
+            if f.tell()!=g.tell() or g.tell()!=n:raise RuntimeError('导出分轨失败。')
+        va.rename(vocal_dst)
+        vb.rename(backing_dst)
+
+def split_audio(args):
+    target=Path(args.out)
+    back=target.with_name(target.stem+'-伴奏.wav')
+    if back.exists():raise FileExistsError('输出目录内已存在同名伴奏。')
+    with TemporaryDirectory(prefix='mikky-split-') as tmp:
+        master,stem=Path(tmp)/'master.wav',Path(tmp)/'stem.wav'
+        status('正在解码音频…')
+        _decode(args.media,master,False)
+        separate(master,stem)
+        status('正在导出立体声人声与伴奏…')
+        export_stems(master,stem,stem,target,back)
+        status('已分别保存人声与伴奏。')
 
 def process(session,args):
     """Convert the first audio stream and publish a WAV or picture-preserving MP4."""
@@ -288,7 +330,7 @@ def process(session,args):
     if args.mode not in ('song','film','record'):raise ValueError('换声模式无效。')
     if not src.is_file() or dst.exists():raise ValueError('请选择本地输入文件和新的输出路径。')
     if dst.suffix.lower()!=('.mp4' if film else '.wav'):raise ValueError('视频输出需为 MP4，音频输出需为 WAV。')
-    if not FF.is_file():raise FileNotFoundError('找不到曼波整合包的 ffmpeg.exe。')
+    if not FF.is_file():raise FileNotFoundError('缺少音视频组件 ffmpeg.exe，请检查程序目录。')
     dst.parent.mkdir(exist_ok=True,parents=True)
     with TemporaryDirectory(prefix='laplace-media-') as workspace:
         folder=Path(workspace)
@@ -303,7 +345,11 @@ def process(session,args):
         _convert_stem(session,args,vocal,converted)
         status('正在还原背景并对齐时长…' if args.stems else '正在校验换声时长…')
         output=folder/'mix.wav'
-        _mix(master,vocal,converted,output,args.stems,args.mode=='record')
+        _mix(master,vocal,converted,output,args.stems,args.mode=='record',
+             getattr(args,'vocal_db',0.),getattr(args,'backing_db',0.))
+        if args.stems and getattr(args,'keep_stems',False):
+            export_stems(master,vocal,converted,dst.with_name(dst.stem+'-新声.wav'),
+                         dst.with_name(dst.stem+'-伴奏.wav'))
         if film:
             status('正在封装视频画面及新音轨…')
             output=_mux(src,output,folder)

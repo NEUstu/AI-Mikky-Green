@@ -1,22 +1,38 @@
 """Prepare a GPT-SoVITS v4 project with the installed engine and private work files."""
 import sys, os, subprocess, json
+from functools import lru_cache
 from pathlib import Path
 H=Path(__file__).resolve().parent
-W=H/'work'
+W=Path(os.environ.get('MIKKY_DATA',H))/'work'
 G=Path(sys.executable).resolve().parents[1]
 S=G/'GPT_SoVITS'
 P=S/'pretrained_models'
 V=P/'gsv-v4-pretrained'/'s2Gv4.pth'
 def setup():
     (W/'cache').mkdir(parents=True,exist_ok=True)
+    os.environ.setdefault('MIKKY_DEVICE','auto')
     os.environ.update(OMP_NUM_THREADS='3',MKL_NUM_THREADS='3',OPENBLAS_NUM_THREADS='2',
                       NUMBA_CACHE_DIR=str(W/'cache'),MPLCONFIGDIR=str(W/'cache/mpl'),
                       PYTHONDONTWRITEBYTECODE='1',HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',
-                      HF_HUB_DISABLE_TELEMETRY='1',TOKENIZERS_PARALLELISM='false',
+                      HF_HUB_DISABLE_TELEMETRY='1',TOKENIZERS_PARALLELISM='false',MODELSCOPE_OFFLINE='1',
                       GRADIO_ANALYTICS_ENABLED='False',DO_NOT_TRACK='1',WANDB_MODE='disabled',
                       PYTHONUTF8='1',PYTHONHASHSEED='1234',version='v4',hz='25hz',
-                      PATH=str(G/'runtime')+os.pathsep+os.environ['PATH'])
+                      PATH=os.pathsep.join(dict.fromkeys([str(G/'runtime'),*os.environ.get('PATH','').split(os.pathsep)])))
     os.chdir(G)
+    # G2pW selects the optional CUDA provider solely by its presence. Some
+    # Windows ORT builds list it even when the required CUDA DLLs are absent.
+    # Keep this small pronunciation network on CPU in this worker process.
+    if S.is_dir():
+        import onnxruntime as ort
+        ort.get_available_providers=lambda:['CPUExecutionProvider']
+
+@lru_cache(maxsize=1)
+def device():
+    import torch
+    choice=os.environ.get('MIKKY_DEVICE','auto')
+    if choice=='cpu' or not torch.cuda.is_available():return 'cpu'
+    if choice!='gpu' and torch.cuda.mem_get_info()[0]<3*1024**3:return 'cpu'
+    return 'cuda'
 def audio():
     import soundfile as sf, numpy as np, torch
     from scipy.signal import resample_poly

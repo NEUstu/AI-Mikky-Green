@@ -265,14 +265,15 @@ def phone_lang(use):
 @lru_cache(maxsize=1)
 def whisper_model():
     from voice import status
+    from prepare import device
     import whisper
     status('正在载入本机多语种识别模型…')
-    return whisper.load_model(str(Path(__file__).resolve().parent/'models/whisper-base.pt'),device='cuda')
+    return whisper.load_model(str(Path(__file__).resolve().parent/'models/whisper-base.pt'),device=device())
 def asr_multi(x,lang):
     import numpy as np
     m=whisper_model()
     r=m.transcribe(np.ascontiguousarray(x,dtype='float32'),language=None if lang=='auto' else lang,
-             temperature=0.,task='transcribe',condition_on_previous_text=False,verbose=None,fp16=True,
+             temperature=0.,task='transcribe',condition_on_previous_text=False,verbose=None,fp16=m.device.type=='cuda',
              sample_len=min(224,28+round(12*len(x)/16000)),no_speech_threshold=.85)
     return r['text'].strip(),r['language']
 def pronounce(t,lang):

@@ -4,35 +4,14 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("奶绿花间电台")]
-[assembly: AssemblyProduct("奶绿花间电台")]
+[assembly: AssemblyTitle("AI Mikky Green")]
+[assembly: AssemblyProduct("AI Mikky Green")]
 [assembly: AssemblyDescription("本地语音与视频工作室")]
-[assembly: AssemblyVersion("4.0.0.0")]
-[assembly: AssemblyFileVersion("4.0.0.0")]
+[assembly: AssemblyVersion("5.0.0.0")]
+[assembly: AssemblyFileVersion("5.0.0.0")]
 
 internal static class Launcher
 {
-    const string DefaultHome = @"D:\MamboTTS-v2.0.0-portable\MamboTTS";
-    const string HomeOption = "--mambo-home";
-
-    static string FindHome(string[] args)
-    {
-        string home = Environment.GetEnvironmentVariable("MAMBO_HOME");
-        for (int i = 0; i < args.Length; ++i)
-        {
-            if (args[i] == HomeOption)
-            {
-                if (++i >= args.Length || String.IsNullOrWhiteSpace(args[i]))
-                    throw new ArgumentException("请在 --mambo-home 后指定 MamboTTS 所在目录。");
-                home = args[i];
-            }
-            else if (args[i].StartsWith(HomeOption + "=", StringComparison.Ordinal))
-                home = args[i].Substring(HomeOption.Length + 1);
-        }
-        if (String.IsNullOrWhiteSpace(home)) home = DefaultHome;
-        return Path.GetFullPath(Environment.ExpandEnvironmentVariables(home.Trim().Trim('"')));
-    }
-
     [STAThread]
     static int Main(string[] args)
     {
@@ -47,25 +26,31 @@ internal static class Launcher
             }
             string root = AppDomain.CurrentDomain.BaseDirectory;
             Directory.SetCurrentDirectory(root);
-            string home = FindHome(args);
-            string python = Path.Combine(home, "runtime", "pythonw.exe");
-            string script = Path.Combine(root, "studio.py");
+            string home = root;
+            string work = Path.Combine(root, "app");
+            if (!File.Exists(Path.Combine(work, "studio.py"))) work=root;
+            if (!Directory.Exists(Path.Combine(root, "runtime")))
+                home = Environment.GetEnvironmentVariable("MAMBO_HOME") ?? root;
+            string python = Path.Combine(home, "runtime", test ? "python.exe" : "pythonw.exe");
+            string script = Path.Combine(work, "studio.py");
             if (!File.Exists(python))
-                throw new FileNotFoundException("找不到 MamboTTS 运行环境。\n" + python
-                    + "\n\n请设置环境变量 MAMBO_HOME，指向含有 runtime 文件夹的 MamboTTS 目录。");
+                throw new FileNotFoundException("未找到运行环境，请将下载的便携版完整解压。\n" + python
+                    + "\n\n如果使用源码，可将 MAMBO_HOME 指向含有 runtime 的 MamboTTS 目录。");
             if (!File.Exists(script))
                 throw new FileNotFoundException("缺少 " + script + "\n请把启动程序保留在完整的软件目录内。");
             var info = new ProcessStartInfo
             {
                 FileName = python,
                 Arguments = "-B \"" + script + "\"" + (test ? " --self-test" : ""),
-                WorkingDirectory = root,
+                WorkingDirectory = work,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = test,
                 RedirectStandardError = test
             };
-            info.EnvironmentVariables["MAMBO_HOME"] = home;
+            if (!String.Equals(root,home)) info.EnvironmentVariables["MAMBO_HOME"] = home;
+            info.EnvironmentVariables.Remove("PYTHONHOME");
+            info.EnvironmentVariables.Remove("PYTHONPATH");
             info.EnvironmentVariables["PYTHONUTF8"] = "1";
             info.EnvironmentVariables["PYTHONDONTWRITEBYTECODE"] = "1";
             if (test)
@@ -89,7 +74,7 @@ internal static class Launcher
         catch (Exception ex)
         {
             if (test) Console.Error.WriteLine(ex.Message);
-            else MessageBox.Show(ex.Message, "奶绿花间电台", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            else MessageBox.Show(ex.Message, "AI Mikky Green", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }

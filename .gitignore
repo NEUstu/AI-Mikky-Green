@@ -1,4 +1,4 @@
-# Local voice packs, checkpoints, recordings and generated files are private.
+# Only the synthetic voice preview and its subtitles are tracked in source.
 models/*
 !models/voice.json
 !models/rhythm.json
@@ -30,3 +30,11 @@ __pycache__/
 .env*
 .vscode/
 .idea/
+settings.json
+!assets/welcome.wav
+!assets/welcome.srt
+!AI Mikky Green.exe
+!Stage.exe
+runtime/
+engine/
+release/

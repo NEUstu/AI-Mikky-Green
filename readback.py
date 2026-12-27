@@ -194,17 +194,38 @@ def _silence(f,samples):
         f.write(b'\0\0'*n)
         samples-=n
 
+def clean_lead(x):
+    """Remove only a weak prefix separated from speech by a genuine silence.
+
+    Detect before gain normalization. Retain the entire consonant onset,
+    including quiet frication contiguous with the first vowel.
+    """
+    a=levels(x,SR)
+    if len(a)<34:return x
+    p=float(np.percentile(a,92))
+    strong=np.flatnonzero(a>max(.006,p*.065))
+    if not len(strong) or not 28<=strong[0]<=115:return x
+    n=int(strong[0])
+    hold=a[:n]<min(.00055,p*.004)
+    changes=np.diff(np.r_[0,hold.astype(np.int8),0])
+    for start,end in reversed(list(zip(np.flatnonzero(changes==1),np.flatnonzero(changes==-1)))):
+        if end-start<11 or start<4 or n-end>25:continue
+        if np.max(a[:start])>min(.009,p*.040):return x
+        return x[max(0,end-8)*480:]
+    return x
+
 def _encode(y,quality,amount=1.,limit=.87):
     if not np.isfinite(y).all() or len(y)<480 or np.max(np.abs(y))<.003:
         raise RuntimeError('这段合成音频无效，请检查文字。')
+    if quality!='original':y=clean_lead(y)
     y,head,tail=edges(y)
-    if quality=='clear':
+    if quality!='original':
         from polish import denoise
         y=denoise(y,amount=amount)
     # Bound levels without amplifying quiet syllables to full scale.
     y=y-y.mean()
     scale=.92/max(1.e-8,float(np.max(np.abs(y))))
-    if quality=='clear' and limit:
+    if quality!='original' and limit:
         # Check intersample peaks before the final 16-bit quantization.
         scale=min(scale,float(limit)/max(1.e-8,float(np.max(np.abs(resample_poly(y,4,1))))))
     if scale<1.:y*=scale
@@ -304,7 +325,7 @@ def render(engine,ref,text,speed,seed,style,fast,lang,path,quality):
     total=len(units)
     amount=getattr(engine,'studio_denoise',1.)
     peak_limit=getattr(engine,'studio_peak',.87)
-    signature=('v4-3',getattr(engine,'studio_profile','v4b'),amount,peak_limit,str(ref),units,finish_pause,speed,seed,style,fast,lang,quality)
+    signature=('v5-1',getattr(engine,'studio_profile','v4b'),amount,peak_limit,str(ref),units,finish_pause,speed,seed,style,fast,lang,quality)
     job=hashlib.sha256(json.dumps(signature,ensure_ascii=False,sort_keys=True).encode('utf8')).hexdigest()[:32]
     root=W/'resume'/job
     root.mkdir(parents=True,exist_ok=True)

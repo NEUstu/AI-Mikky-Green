@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
-from prepare import setup, G, H, P, W, V
+from prepare import setup, G, H, P, W, V, device
 from languages import START,detect,phone_lang,asr_multi
 
 def status(msg):
@@ -22,7 +22,12 @@ def inputs(argv=None):
     src.add_argument('--text')
     src.add_argument('--text-file',type=Path)
     src.add_argument('--media',type=Path)
-    parser.add_argument('--mode',choices=['record','film','song','mv','talk','cover','songcover','songmv'],default='record')
+    parser.add_argument('--mode',choices=['record','film','song','mv','talk','cover','songcover','songmv','split'],default='record')
+    parser.add_argument('--skin',default='cafe')
+    parser.add_argument('--use-3d',action='store_true')
+    parser.add_argument('--vocal-db',type=float,default=0.)
+    parser.add_argument('--backing-db',type=float,default=0.)
+    parser.add_argument('--keep-stems',action='store_true')
     parser.add_argument('--title',default='')
     parser.add_argument('--stems',action=argparse.BooleanOptionalAction,default=None)
     src.add_argument('--audio',type=Path)
@@ -31,7 +36,7 @@ def inputs(argv=None):
     parser.add_argument('--seed',type=int,default=2026)
     parser.add_argument('--fast',action='store_true')
     parser.add_argument('--lang',choices=['auto','zh','en','ja'],default='auto')
-    parser.add_argument('--quality',choices=['clear','original'],default='clear')
+    parser.add_argument('--quality',choices=['clear','original','draft'],default='clear')
     parser.add_argument('--style',choices=['chat','lively','calm','steady'],default='chat')
     parser.add_argument('--transcript',default='')
     args=parser.parse_args(argv)
@@ -39,10 +44,12 @@ def inputs(argv=None):
     if args.text_file:
         args.text=args.text_file.read_text('utf-8-sig')
     if args.media:
+        if not (-24<=args.vocal_db<=12 and -36<=args.backing_db<=12):
+            raise ValueError('混音电平超出范围。')
         args.media=args.media.resolve(strict=True)
         if not args.media.is_file():raise ValueError('请选择音频或视频文件。')
         if args.stems is None:args.stems=args.mode in ('song','film','songmv','songcover')
-        ext='.mp4' if args.mode not in ('record','song') else '.wav'
+        ext='.mp4' if args.mode not in ('record','song','split') else '.wav'
         if args.out.exists() or args.out.suffix.lower()!=ext:raise ValueError('请选择新的 '+ext+' 文件名。')
         args.out.parent.mkdir(exist_ok=True,parents=True)
         return args
@@ -66,14 +73,16 @@ def inputs(argv=None):
 def load_engine(ckpt,pth):
     setup()
     import torch
-    torch.set_num_threads(3)
-    if not torch.cuda.is_available():raise RuntimeError('没有检测到 NVIDIA CUDA 显卡，请检查本机驱动。')
-    if torch.cuda.mem_get_info()[0]<3*1024**3:
+    dev=device()
+    if dev=='cpu':
+        status('使用 CPU 推理，生成速度取决于处理器和可用内存。')
+    elif torch.cuda.mem_get_info()[0]<3*1024**3:
         status('当前可用显存低于 3 GB，多项任务同时运行会很慢。')
     for f in (ckpt,pth,V):
         if not f.is_file():raise FileNotFoundError('缺少模型文件 '+str(f))
     from TTS_infer_pack.TTS import TTS,TTS_Config
-    settings=dict(device='cuda',is_half=True,version='v4',
+    torch.set_num_threads(3)
+    settings=dict(device=dev,is_half=(dev=='cuda'),version='v4',
         t2s_weights_path=str(ckpt),vits_weights_path=str(pth),
         bert_base_path=str(P/'chinese-roberta-wwm-ext-large'),cnhuhbert_base_path=str(P/'chinese-hubert-base'))
     cfg=TTS_Config({'custom':settings})
@@ -108,12 +117,13 @@ def choose_voice(engine,lang):
     engine._active=key
 
 def tone_quality(engine,quality):
-    engine.studio_profile='v4-40-080-126' if quality=='clear' else 'dry'
+    engine.studio_profile={'clear':'v4-40-080-126','draft':'v4-12-080-126','original':'dry'}[quality]
     engine.studio_peak=.87
     engine.studio_denoise=1.26
     if engine._quality==quality:return
-    clean=quality=='clear'
-    engine.init_vocoder('v5dev' if clean else 'v4')
+    clean=quality!='original'
+    if (engine._quality!='original')!=clean:
+        engine.init_vocoder('v5dev' if clean else 'v4')
     engine.vits_model.cfm.noise_temperature=.8 if clean else None
     engine._quality=quality
 
@@ -127,7 +137,7 @@ def text_audio(engine,ref,text,speed=1.,seed=2026,temperature=.8,top_p=.8,penalt
     params=dict(text=text,text_lang=phone_lang(lang),ref_audio_path=str(ref),prompt_text=reference(ref),
         prompt_lang='all_zh',top_k=15,top_p=top_p,temperature=temperature,seed=seed,fragment_interval=0.,
         speed_factor=speed,parallel_infer=False,batch_size=1,split_bucket=False,
-        text_split_method='cut0',sample_steps=40 if engine._quality=='clear' else 20,return_fragment=False,
+        text_split_method='cut0',sample_steps={'clear':40,'draft':12,'original':20}[engine._quality],return_fragment=False,
         use_cuda_graph=False,use_flash_attention=False,repetition_penalty=penalty)
     parts=[]
     for sr,wav in list(engine.run(params)):
@@ -180,12 +190,12 @@ def convert(engine,ref,x,txt,seed=2026,lang='auto'):
             ids,_,_=pre(t,phone_lang(use),'v4')
             phones.extend(ids)
         if not phones:raise ValueError('录音中未识别出可处理的文字。')
-        phones=torch.tensor(phones,dtype=torch.long,device='cuda').unsqueeze(0)
+        phones=torch.tensor(phones,dtype=torch.long,device=engine.configs.device).unsqueeze(0)
         # Keep the original acoustic timeline. Do not generate a new sequence from the ASR text.
-        wav=torch.from_numpy(x).to(device='cuda',dtype=engine.precision).unsqueeze(0)
+        wav=torch.from_numpy(x).to(device=engine.configs.device,dtype=engine.precision).unsqueeze(0)
         features=engine.cnhuhbert_model.model(wav)['last_hidden_state'].transpose(1,2)
         codes=engine.vits_model.extract_latent(features)
-        y=engine.using_vocoder_synthesis(codes,phones,speed=1.,sample_steps=40 if engine._quality=='clear' else 16)
+        y=engine.using_vocoder_synthesis(codes,phones,speed=1.,sample_steps={'clear':40,'draft':12,'original':16}[engine._quality])
         y=y.float().cpu().numpy()
         if abs(len(y)-len(x)*3)>4800:raise RuntimeError('转换时间轴异常。')
         return np.pad(y[:len(x)*3],(0,max(0,len(x)*3-len(y))))
@@ -223,7 +233,7 @@ class Session:
         status('正在准备本地推理环境…')
         setup()
         if args.media:
-            if self.engine is not None and (args.stems or args.mode in ('mv','talk','cover')):
+            if self.engine is not None and (args.stems or args.mode in ('mv','talk','cover','split')):
                 # Release cached TTS weights before loading the separate stem model.
                 import torch
                 from languages import whisper_model
@@ -237,16 +247,24 @@ class Session:
                 if args.mode=='mv':from mv import render
                 elif args.mode=='cover':from cover_video import render
                 else:from talkvideo import render
-                render(args.media,args.out,title=args.title,progress=status)
+                if args.mode=='talk':
+                    render(args.media,args.out,title=args.title,progress=status,skin=args.skin,model=args.use_3d)
+                elif args.mode=='cover':
+                    render(args.media,args.out,title=args.title,progress=status,skin=args.skin)
+                else:
+                    render(args.media,args.out,title=args.title,progress=status)
                 return
             import media
+            if args.mode=='split':
+                media.split_audio(args)
+                return
             if args.mode in ('songmv','songcover'):
                 wav=args.out.with_suffix('.wav')
                 sub=argparse.Namespace(**{**vars(args),'out':wav,'mode':'song'})
                 media.process(self,sub)
                 if args.mode=='songcover':
                     from cover_video import render
-                    render(wav,args.out,title=args.title or args.media.stem,progress=status,source=args.media)
+                    render(wav,args.out,title=args.title or args.media.stem,progress=status,source=args.media,skin=args.skin)
                 else:
                     from mv import render
                     render(wav,args.out,title=args.title or args.media.stem,progress=status)
@@ -260,7 +278,7 @@ class Session:
         flagged=[]
         if args.audio:
             out=convert(self.engine,ref,x,transcript,args.seed,lang)
-            if args.quality=='clear':
+            if args.quality!='original':
                 from polish import denoise
                 out=denoise(out,amount=self.engine.studio_denoise)
             save(args.out,out)

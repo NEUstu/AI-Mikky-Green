@@ -1,13 +1,13 @@
 ﻿param([switch]$RebuildIcon)
 $ErrorActionPreference = 'Stop'
-$output = Join-Path $PSScriptRoot '奶绿花间电台.exe'
+$output = Join-Path $PSScriptRoot 'AI Mikky Green.exe'
 $icon = Join-Path $PSScriptRoot 'app.ico'
 $source = Join-Path $PSScriptRoot 'Launcher.cs'
 
 # An original, hand-drawn blossom. Each shell size has its own PNG entry.
 function New-BloomIcon([string]$Destination) {
     Add-Type -AssemblyName System.Drawing
-    $brushes = foreach ($hex in '#113E3B','#226852','#F9F4D9','#F29272','#FBD18E') {
+    $brushes = foreach ($hex in '#464127','#697637','#F9F4D9','#F29272','#FBD18E') {
         [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($hex))
     }
     $sizes = @(16,20,24,32,40,48,64,96,128,256)
@@ -71,4 +71,6 @@ if (-not (Test-Path -LiteralPath $csc)) { throw 'Missing .NET Framework C# compi
 if ($RebuildIcon -or -not (Test-Path -LiteralPath $icon)) { New-BloomIcon $icon }
 & $csc /nologo /codepage:65001 /target:winexe /platform:anycpu /optimize+ /reference:System.Windows.Forms.dll "/win32icon:$icon" "/out:$output" $source
 if ($LASTEXITCODE -ne 0) { throw "Launcher compilation failed ($LASTEXITCODE)." }
+& $csc /nologo /codepage:65001 /target:exe /platform:x64 /optimize+ /reference:System.Drawing.dll /reference:System.Web.Extensions.dll "/out:$PSScriptRoot\Stage.exe" "$PSScriptRoot\Stage.cs"
+if ($LASTEXITCODE -ne 0) { throw "Renderer compilation failed ($LASTEXITCODE)." }
 Write-Output $output
