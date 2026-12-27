@@ -1,77 +1,20 @@
-# AI Mikky Green
+# AI Mikky Green · Windows 便携桌面版
 
-**AI 明前奶绿语音一键生成**　·　Windows x64 本地语音工作室
+[下载本分支的 ZIP](https://github.com/NEUstu/AI-Mikky-Green/archive/refs/heads/windows-portable.zip)　·　[完整使用指南](https://github.com/NEUstu/AI-Mikky-Green/blob/main/README.md)　·　[离线组件与版本](https://github.com/NEUstu/AI-Mikky-Green/releases)　·　[项目源码与鸣谢](https://github.com/NEUstu/AI-Mikky-Green/blob/main/CREDITS.md)
 
-把中、英、日文稿读成带时间轴的旁白，再用角色立绘或三维模型制作口播。也可以导入本机录音、歌曲和影片，转换人声、调节伴奏或导出分轨。
+**在 Windows 10 / 11 x64 上，先把 ZIP 全部解压到可写的短路径，再双击 `AI Mikky Green.exe`。** 不要单独下载 EXE，也无需手动合并 `payload`。首次启动会校验文件，在同一目录生成 `Studio`。以后仍双击外面的 EXE。程序无需管理员权限。
 
-[下载与版本](https://github.com/NEUstu/AI-Mikky-Green/releases) · [技术记录](技术记录.md) · [素材来源与鸣谢](CREDITS.md) · [三维模型](assets/Mikky.glb)
+- **桌面功能**　可直接试听内置的三语配音，预览立绘与 3D，导出 GLB，使用麦克风和声音特效，并将录音导出为 WAV、MP3 或 FLAC。
+- **完整功能**　这个约 96 MiB 的桌面包不含推理环境与音色模型。文字配音、录音换声、翻唱、影视换声、视频渲染和人声分离需要另装本版本 01 至 08 号组件。拿到八个 ZIP 后，把它们放在同一文件夹，在工作室右上角选择「设置 → 离线资源」，选中该文件夹。程序会核验大小与 SHA-256，再逐一安装。全部安装后约占 10.7 GB。组件以 Releases 页面实际提供的附件为准。
+- **作品**　使用右上角的「作品目录」查看文件。移动或更新程序时，请先备份自己的作品。
+- **使用范围**　这是非官方爱好者项目。请仅导入有权使用的本地素材并注明 AI 生成。默认角色由项目提供的截图与新制三维半身模型驱动。六套主题使用 LAPLACE 的静态贴纸和配色。第三方授权说明见解包后的 `Studio/notices` 及 `Studio/CREDITS.md`。
 
-![AI Mikky Green 文字配音与角色面板](docs/studio.png)
+## 文件与验证
 
-## 在 Windows 上使用
+`payload/desktop.001` 至 `desktop.029` 按编号相连即为 `AI-Mikky-Green-5.0-Win64.zip`，共 100382198 字节。SHA-256 为 `207e81dfa6dfe26e4bb6eb6fb3405c5778a4f94165f70f5d8723c90fdee264d8`。首启完成后如需释放空间，可以保留整个 `Studio` 目录，直接从其中的同名 EXE 启动。
 
-1. 下载便携包，**完整解压到可写目录**，双击 `AI Mikky Green.exe`。保留与它同级的 `app`、`runtime` 和 `Stage.exe`。无需运行 BAT。
-2. 点击底部播放键试听三语示例。完整版已含模型。使用分包版时，进入右上角齿轮里的「离线资源」，可以从文件夹安装同一版本的 01 至 08 号 ZIP。安装时会检查文件大小和 SHA-256。全部装好后约占 10.7 GB，另请预留作品和临时文件空间。
-3. 选择「文字配音」，粘贴文稿，先试一两句。按 **Ctrl + Enter** 生成，完成后点击波形定位，或者将结果送到「视频创作」。程序默认把结果保存在「作品」文件夹，设置中可更换路径。
-
-GitHub 的 **Source code** 按钮下载的是开发文件。可运行的便携版含 Python、Qt 和 FFmpeg。语音模型与推理依赖按独立组件分发。若在移动硬盘上使用，建议先把整套程序解压到本机 SSD 的短路径。
-
-## 八个工作区
-
-| 入口 | 如何使用 | 结果 |
-| --- | --- | --- |
-| 文字配音 | 直接输入或拖入 TXT。支持多语种、语气、速度、人工停顿和自动校读 | 48 kHz WAV 与同名 SRT |
-| 录音换声 | 选择单人录音。可填写原话改善发音判断 | 保留输入时长的换声音频 |
-| 歌曲翻唱 | 导入已获准使用的本地歌曲或干声。可调整人声与背景音量、保留分轨 | WAV，或换唱 WAV 加歌词或海岸视频 |
-| 影视配音 | 导入含声音的视频，转换第一条音轨上的人声 | MP4，优先复用原视频流 |
-| 视频创作 | 用现成音频制作角色口播、雨景歌词或海岸手记 | 1280 × 720 MP4 |
-| 麦克风 | 点击开始后录音，可用耳机监听，或路由到已装好的虚拟音频设备 | 同步保留干声和实时效果两条 WAV |
-| 声音特效 | 从七个预设起步，调半音、增益、噪声门、回声和亮度 | 可切换原声和效果试听，支持另存 WAV、MP3、FLAC |
-| 人声分离 | 分离已有音频或视频的声音 | 对齐的人声和立体声背景 WAV |
-
-实时麦克风使用本地数字音效。录完可点「把刚才的干声送去 AI 换声」运行奶绿模型。为了避免回授，监听默认关闭，建议佩戴耳机后开启。应用不会安装音频驱动。
-
-## 让混读更自然
-
-给歧义词单独标注语种即可。例如下面这句把纯汉字的日文词组指定为日语。
-
-```text
-早上好。[短停]Good morning! [ja]東京駅[auto]，我们明天见。
-```
-
-- 文稿没有 180 字上限。句中可插入 `[短停]` 或 `[长停]`，约为 240 或 600 毫秒。自动模式会在换语言时留出衔接时间，连续短语通常无需逐词停顿。
-- 选中一段文字，用「指定语言」插入 `[zh]`、`[en]`、`[ja]` 与 `[auto]`。发音相近的专名、英语缩写和纯汉字日语仍建议回听。
-- 清澈降噪采用 40 步声学解码。快速试听采用 12 步。原始音质使用另一套声码器。开启自动校读会本地识别并重试可疑片段，低配设备可先关闭。相同文稿与参数中断后可继续制作已完成的段落。
-- 自动加速按可用显存选择推理设备。支持 CPU，速度取决于机器和负载。可在右上角切换设备。占用较高时试试设置里的「释放模型」。
-
-## 角色、皮肤与视频
-
-![三维模型和角色口播](docs/portrait.png)
-
-默认使用项目提供的花店常服截图。点击右侧头像切换六套 LAPLACE 主题与贴纸。选择「3D」可预览根据该截图搭建的三维半身模型，帽子和外套随主题变色。**拖动旋转、滚轮缩放、双击复位、右键切换眼镜**。点击「保存 GLB」导出当前配色和眨眼、开口、转头动画。
-
-立绘和 3D 的口型由音量包络驱动。模型采用独立网格和变形目标，六套主题共用这一套三维造型。项目未包含明前奶绿的原版 Cubism 骨骼模型。有自己可用的 Live2D 模型时，可通过「导入 Live2D」选择同目录包含 `.moc3` 和贴图的 `.model3.json`，在独立窗口预览。该导入口需要兼容的 OpenGL 环境。导出角色口播时使用立绘或内置 3D 模型。
-
-- 口播字幕使用音频旁的同名 SRT。歌词视频可读取同名 LRC、SRT 与封面。没有时间轴文件时仍可生成无歌词视频。
-- 「影视配音」会处理整条音轨，无法在多人重叠对话中单独选择某一个人。翻唱中的重混响、高音、和声和分离残留可能影响清晰度。
-- 仅导入本机有权使用的素材。发布作品时请标明 AI 合成。软件不含受保护的商业歌曲、影视素材或原始训练录音。
-
-## 构建与测试
-
-`Launcher.cs` 使用相对路径启动 Qt 工作室，`Stage.cs` 在独立进程中渲染 GLB，`voice.py` 按需载入 GPT-SoVITS 及音频处理模块。源代码在仓库根目录。便携版中应用脚本、`models`、`assets` 和组件清单放在 `app` 中。
+启动器的 `--verify` 参数只校验分卷，`--self-test` 会准备桌面并以无窗口模式检查界面、音效和三维渲染。退出码 0 表示成功。原始启动器与校验表见 `Portable.cs`、`Blocks.cs`。在本目录打开 PowerShell 即可重建启动器。
 
 ```powershell
-# 在源码目录用 Windows 自带的 .NET Framework 编译器重新生成两个 EXE
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
-
-# 在完整便携版的目录运行窗口自检，不启动麦克风
-& ".\AI Mikky Green.exe" --self-test
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.IO.Compression.dll /win32icon:app.ico '/out:AI Mikky Green.exe' Portable.cs Blocks.cs
 ```
-
-开发者可使用 Python 3.11 与 PySide6 运行界面，用含 NumPy 的 Python 执行 `figurine.py` 重建三维模型。语音工作进程需使用配套的引擎 Python。源码模式可通过 `MAMBO_HOME` 指向兼容的曼波整合包，且仍需准备音色权重和参考音频。详见[技术记录](技术记录.md)。
-
-## 感谢
-
-感谢**明前奶绿**和 [LAPLACE 社区](https://laplace.live/) 带来的形象、作品与视觉灵感，感谢 Tsukimisaka 的 MamboTTS、[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)、PyTorch、FunASR、Whisper、BS-RoFormer、Qt、FFmpeg 及各项目维护者。
-
-这是非官方爱好者项目。角色、配音、贴纸、模型与第三方软件各有对应的权利人及使用条件。请查阅[素材来源与鸣谢](CREDITS.md)。
