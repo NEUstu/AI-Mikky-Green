@@ -22,6 +22,7 @@ __pycache__/
 *.mp3
 *.m4a
 *.mp4
+!docs/preview.mp4
 *.mov
 *.mkv
 *.srt

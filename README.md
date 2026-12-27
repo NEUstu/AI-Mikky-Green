@@ -4,17 +4,21 @@
 
 把中、英、日文稿读成带时间轴的旁白，再用角色立绘或三维模型制作口播。也可以导入本机录音、歌曲和影片，转换人声、调节伴奏或导出分轨。
 
-[下载与版本](https://github.com/NEUstu/AI-Mikky-Green/releases) · [技术记录](技术记录.md) · [素材来源与鸣谢](CREDITS.md) · [三维模型](assets/Mikky.glb)
+[**下载 Windows 桌面版**](https://github.com/NEUstu/AI-Mikky-Green/archive/refs/heads/windows-portable.zip) · [离线组件与版本](https://github.com/NEUstu/AI-Mikky-Green/releases) · [10 秒口播演示](https://raw.githubusercontent.com/NEUstu/AI-Mikky-Green/main/docs/preview.mp4) · [试听三语配音](https://raw.githubusercontent.com/NEUstu/AI-Mikky-Green/main/assets/welcome.wav)
+
+**下载前请确认所需功能。** 桌面版约 96 MiB，解压后可直接试听、录音、运行七种声音特效、预览立绘与三维模型。AI 配音、换声、分离与视频渲染需要另外安装 01 至 08 号组件，下载量约 7.24 GB。组件以 Releases 中已提供的附件为准。
 
 ![AI Mikky Green 文字配音与角色面板](docs/studio.png)
 
 ## 在 Windows 上使用
 
-1. 下载便携包，**完整解压到可写目录**，双击 `AI Mikky Green.exe`。保留与它同级的 `app`、`runtime` 和 `Stage.exe`。无需运行 BAT。
+1. 下载便携包，**完整解压到可写目录**，双击 `AI Mikky Green.exe`。使用上方的桌面版时，保留 `payload` 文件夹，首次启动会自动校验文件并创建 `Studio`。使用普通发行包时，保留同级的 `app`、`runtime` 和 `Stage.exe`。无需运行 BAT。
 2. 点击底部播放键试听三语示例。完整版已含模型。使用分包版时，进入右上角齿轮里的「离线资源」，可以从文件夹安装同一版本的 01 至 08 号 ZIP。安装时会检查文件大小和 SHA-256。全部装好后约占 10.7 GB，另请预留作品和临时文件空间。
 3. 选择「文字配音」，粘贴文稿，先试一两句。按 **Ctrl + Enter** 生成，完成后点击波形定位，或者将结果送到「视频创作」。程序默认把结果保存在「作品」文件夹，设置中可更换路径。
 
-GitHub 的 **Source code** 按钮下载的是开发文件。可运行的便携版含 Python、Qt 和 FFmpeg。语音模型与推理依赖按独立组件分发。若在移动硬盘上使用，建议先把整套程序解压到本机 SSD 的短路径。
+直接下载 main 分支或点击 **Source code** 只能获取开发文件。请使用上方的桌面版下载链接获取内置 Python、Qt 和 FFmpeg 的程序。建议解压到本机 SSD 上的短路径。
+
+[技术记录与调参对照](技术记录.md) · [素材来源与鸣谢](CREDITS.md) · [三维模型 GLB](assets/Mikky.glb) · [便携启动器源码与校验](https://github.com/NEUstu/AI-Mikky-Green/tree/windows-portable)
 
 ## 八个工作区
 
